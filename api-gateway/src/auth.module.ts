@@ -3,13 +3,10 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { PassportModule } from '@nestjs/passport';
+import type { StringValue } from 'ms';
 import { AuthService } from './application/services/auth.service.js';
 import { JwtStrategy } from './auth/strategies/jwt.strategy.js';
 import { AuthController } from './presentation/controller/auth.controller.js';
-
-const ACCESS_TOKEN_EXPIRES_IN = '15m';
-const USER_SERVICE = 'USER_SERVICE';
-const USER_QUEUE = 'user_queue';
 
 @Module({
   imports: [
@@ -17,22 +14,27 @@ const USER_QUEUE = 'user_queue';
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         secret: configService.getOrThrow<string>('JWT_SECRET'),
-        signOptions: { expiresIn: ACCESS_TOKEN_EXPIRES_IN },
+        signOptions: {
+          expiresIn: configService.getOrThrow<string>(
+            'JWT_EXPIRES_IN',
+          ) as StringValue,
+        },
       }),
     }),
     PassportModule.register({
       defaultStrategy: 'jwt',
     }),
+
     ClientsModule.registerAsync([
       {
-        name: USER_SERVICE,
+        name: 'USER_SERVICE',
         imports: [ConfigModule],
         inject: [ConfigService],
         useFactory: (configService: ConfigService) => ({
           transport: Transport.RMQ,
           options: {
             urls: [configService.getOrThrow<string>('RABBITMQ_URL')],
-            queue: USER_QUEUE,
+            queue: configService.getOrThrow<string>('USER_QUEUE'),
             queueOptions: {
               durable: true,
             },
@@ -40,7 +42,9 @@ const USER_QUEUE = 'user_queue';
         }),
       },
     ]),
+    
   ],
+  
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy],
   exports: [AuthService],

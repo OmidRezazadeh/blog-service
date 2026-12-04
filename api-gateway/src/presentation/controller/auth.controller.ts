@@ -6,13 +6,11 @@ import { AccessTokenResponseDto } from '../dto/access-token-response.dto.js';
 import { LoginDto } from '../dto/login.dto.js';
 import { RegisterDto } from '../dto/register.dto.js';
 import { UserResponseDto } from '../dto/user-response.dto.js';
-import { RpcToHttpExceptionInterceptor } from '../interceptors/rpc-to-http-exception.interceptor.js';
 
 /**
  * HTTP endpoints for authentication and user lookup.
  */
 @ApiTags('auth')
-@UseInterceptors(RpcToHttpExceptionInterceptor)
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -21,9 +19,7 @@ export class AuthController {
   async login(@Body() loginDto: LoginDto) {
     return { message: 'Login successful' };
   }
-  /**
-   * Registers a user and returns an access token.
-   */
+
   @Post('register')
   @ApiOperation({ summary: 'Register a new user' })
   @ApiBody({ type: RegisterDto })
