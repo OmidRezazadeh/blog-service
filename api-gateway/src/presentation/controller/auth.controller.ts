@@ -15,10 +15,10 @@ import { UserResponseDto } from '../dto/user-response.dto.js';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  @Post('login')
-  async login(@Body() loginDto: LoginDto) {
-    return { message: 'Login successful' };
-  }
+
+
+
+
 
   @Post('register')
   @ApiOperation({ summary: 'Register a new user' })
@@ -27,8 +27,22 @@ export class AuthController {
     description: 'Access token for the registered user.',
     type: AccessTokenResponseDto,
   })
-  async register(@Body() registerDto: RegisterDto): Promise<AccessTokenResponseDto> {
+  async register(@Body() registerDto: RegisterDto
+): Promise<AccessTokenResponseDto> {
     return this.authService.register(registerDto);
+  }
+
+
+
+
+
+
+
+
+
+  @Post('login')
+  async login(@Body() loginDto: LoginDto) {
+    return { message: 'Login successful' };
   }
 
 
