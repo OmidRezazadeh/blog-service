@@ -1,5 +1,7 @@
 import {
+  ConflictException,
   GatewayTimeoutException,
+  HttpStatus,
   Inject,
   Injectable,
   ServiceUnavailableException,
@@ -7,6 +9,11 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { ClientProxy } from '@nestjs/microservices/client/index.js';
 import { firstValueFrom, timeout, TimeoutError } from 'rxjs';
+import { REGISTER_TIMEOUT_MS } from '../../config/user-service.config.js';
+import {
+  USER_SERVICE,
+  USER_SERVICE_PATTERNS,
+} from '../../infrastructure/messaging/user-service.constants.js';
 import { RegisterDto } from '../../presentation/dto/register.dto.js';
 
 export interface RegisteredUser {
@@ -19,7 +26,7 @@ export interface RegisteredUser {
 export class AuthService {
   constructor(
     private readonly jwtService: JwtService,
-    @Inject('USER_SERVICE')
+    @Inject(USER_SERVICE)
     private readonly client: ClientProxy,
   ) {}
 
@@ -32,17 +39,29 @@ export class AuthService {
   }
 
   async register(registerDto: RegisterDto): Promise<{ accessToken: string }> {
-    let registeredUser: RegisteredUser;
+    let response: { accessToken: string };
 
     try {
-      registeredUser = await firstValueFrom(
+      response = await firstValueFrom(
         this.client
-          .send<RegisteredUser, RegisterDto>('auth.register', registerDto)
-          .pipe(timeout(5000)),
+          .send<{ accessToken: string }, RegisterDto>(
+            USER_SERVICE_PATTERNS.register,
+            registerDto,
+          )
+          .pipe(timeout({ first: REGISTER_TIMEOUT_MS })),
       );
     } catch (error: unknown) {
       if (error instanceof TimeoutError) {
         throw new GatewayTimeoutException('User service response timeout');
+      }
+
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'statusCode' in error &&
+        error.statusCode === HttpStatus.CONFLICT
+      ) {
+        throw new ConflictException('Email is already registered');
       }
 
       throw new ServiceUnavailableException(
@@ -50,9 +69,7 @@ export class AuthService {
       );
     }
 
-    const accessToken = await this.generateAccessToken(registeredUser);
-
-    return { accessToken };
+    return { accessToken: response.accessToken };
   }
 
   private async createTokenResponse(user: RegisteredUser): Promise<{
@@ -64,7 +81,7 @@ export class AuthService {
   }
 
   findAll() {
-    return this.client.send('users.findAll', {});
+    return this.client.send(USER_SERVICE_PATTERNS.findAll, {});
   }
   async login(user: RegisteredUser) {
     return this.createTokenResponse(user);

@@ -12,6 +12,7 @@ async function bootstrap(): Promise<void> {
       options: {
         urls: [process.env.RABBITMQ_URL ?? ''],
         queue: process.env.USER_QUEUE ?? 'user_queue',
+        noAck: false,
         queueOptions: {
           durable: true,
         },

@@ -61,17 +61,19 @@ export class AuthService {
   /**
    * Stores a new user and returns a bearer access token.
    */
-  async create(user: CreateUserDto): Promise<TokenResponse> {
-    console.log('create', user);
-    await this.assertEmailIsAvailable(user.email);
-    const passwordHash: string = await hash(user.password, PASSWORD_SALT_ROUNDS);
-    const createdUser: UserEntity = this.userRepository.create({
-      name: user.name,
-      email: user.email.toLowerCase(),
+  async create({ name, email, password }: CreateUserDto): Promise<TokenResponse> {
+    const normalizedEmail = email.toLowerCase();
+    await this.assertEmailIsAvailable(normalizedEmail);
+
+    const passwordHash = await hash(password, PASSWORD_SALT_ROUNDS);
+    const user = this.userRepository.create({
+      name,
+      email: normalizedEmail,
       passwordHash,
     });
-    await this.userRepository.save(createdUser);
-    return this.createTokenResponse(createdUser);
+    const savedUser = await this.userRepository.save(user);
+
+    return this.createTokenResponse(savedUser);
   }
 
   /**
@@ -82,11 +84,8 @@ export class AuthService {
   }
 
   private async assertEmailIsAvailable(email: string): Promise<void> {
-    const normalizedEmail: string = email.toLowerCase();
-    const existingUser: UserEntity | null = await this.userRepository.findOne({
-      where: { email: normalizedEmail },
-    });
-    if (existingUser) {
+    const emailExists = await this.userRepository.existsBy({ email });
+    if (emailExists) {
       throw new ConflictException('Email is already registered');
     }
   }

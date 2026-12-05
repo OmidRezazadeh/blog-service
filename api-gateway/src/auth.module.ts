@@ -6,6 +6,7 @@ import { PassportModule } from '@nestjs/passport';
 import type { StringValue } from 'ms';
 import { AuthService } from './application/services/auth.service.js';
 import { JwtStrategy } from './auth/strategies/jwt.strategy.js';
+import { USER_SERVICE } from './infrastructure/messaging/user-service.constants.js';
 import { AuthController } from './presentation/controller/auth.controller.js';
 
 @Module({
@@ -27,7 +28,7 @@ import { AuthController } from './presentation/controller/auth.controller.js';
 
     ClientsModule.registerAsync([
       {
-        name: 'USER_SERVICE',
+        name: USER_SERVICE,
         imports: [ConfigModule],
         inject: [ConfigService],
         useFactory: (configService: ConfigService) => ({
